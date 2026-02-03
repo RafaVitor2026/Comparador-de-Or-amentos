@@ -1,0 +1,49 @@
+import streamlit as st
+import fitz  # PyMuPDF
+import difflib
+
+# Configuração da página
+st.set_page_config(page_title="Comparador de Seguros", layout="wide")
+
+def extrair_texto(arquivo):
+    if arquivo is None:
+        return ""
+    # Lê o PDF diretamente da memória
+    doc = fitz.open(stream=arquivo.read(), filetype="pdf")
+    texto = ""
+    for pagina in doc:
+        texto += pagina.get_text("text") + "\n"
+    return texto
+
+st.title("📄 Comparador de Orçamentos de Seguro")
+st.subheader("Análise automática de diferenças entre PDFs")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    file1 = st.file_uploader("Upload do Orçamento Original", type="pdf")
+with col2:
+    file2 = st.file_uploader("Upload do Novo Orçamento", type="pdf")
+
+if file1 and file2:
+    with st.spinner('Analisando documentos...'):
+        texto1 = extrair_texto(file1)
+        texto2 = extrair_texto(file2)
+
+        # Gerar comparação lateral
+        d = difflib.HtmlDiff()
+        html_diff = d.make_file(
+            texto1.splitlines(), 
+            texto2.splitlines(), 
+            fromdesc="Original", 
+            todesc="Novo", 
+            context=True, 
+            numlines=2
+        )
+
+        st.markdown("### Resultado da Comparação")
+        st.components.v1.html(html_diff, height=800, scrolling=True)
+else:
+    st.info("Aguardando o upload dos dois arquivos para iniciar a comparação.")
+streamlit
+pymupdf
